@@ -1,5 +1,10 @@
-use std::time::Instant;
-use hy_mt::Translator;
+use std::time::{Duration, Instant};
+
+use anyhow::Result;
+use lingo_lens::translator::{LlamaEngine, Translator};
+
+const DEFAULT_MODEL: &str = "models/hy-mt2-gguf/Hy-MT2-1.8B-Q4_K_M.gguf";
+const ROUNDS: usize = 5;
 
 const SAMPLES: &[&str] = &[
     "今天下午的会议能推迟到四点吗？",
@@ -9,27 +14,45 @@ const SAMPLES: &[&str] = &[
     "Anh ơi, cái API này bị timeout rồi.",
 ];
 
+fn main() -> Result<()> {
+    let path = std::env::args()
+        .nth(1)
+        .unwrap_or_else(|| DEFAULT_MODEL.to_string());
+    let engine = LlamaEngine::load(path)?;
+    let mut translator = engine.translator()?;
+    benchmark(&mut translator)
+}
 
-fn main() -> anyhow::Result<()> {
-    let model_dir = "models/hy-mt2";
-    let start = Instant::now();
+fn benchmark(translator: &mut dyn Translator) -> Result<()> {
+    translator.translate("你好", &mut |_| {})?;
 
-    let mut translator = Translator::from_pretrained(&model_dir)?;
-    println!("load: {:?}", start.elapsed());
+    let mut firsts = Vec::new();
+    let mut totals = Vec::new();
 
-        translator.translate("你好", "en")?;
+    for round in 0..ROUNDS {
+        for text in SAMPLES {
+            let mut first = None;
+            let start = Instant::now();
+            let output = translator.translate(text, &mut |_| {
+                first.get_or_insert_with(|| start.elapsed());
+            })?;
+            let total = start.elapsed();
+            let first = first.unwrap_or(total);
+            firsts.push(first);
+            totals.push(total);
 
-    let mut timings = Vec::new();
-    for text in SAMPLES {
-        let start = Instant::now();
-        let out = translator.translate(text, "en")?;
-        let took = start.elapsed();
-        timings.push(took);
-        println!("\n{text}\n-> {}\n   {took:?}", out.text);
+            if round == 0 {
+                println!("\n{text}\n-> {output}\n   first: {first:?}, total: {total:?}");
+            }
+        }
     }
 
-    timings.sort();
-    println!("\nmedian: {:?}", timings[timings.len() / 2]);
-    println!("worst:  {:?}", timings[timings.len() - 1]);
+    println!("\nmedian first text: {:?}", median(&mut firsts));
+    println!("median total:      {:?}", median(&mut totals));
     Ok(())
+}
+
+fn median(values: &mut [Duration]) -> Duration {
+    values.sort();
+    values[values.len() / 2]
 }
