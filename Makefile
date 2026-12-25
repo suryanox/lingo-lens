@@ -3,10 +3,13 @@ MODEL_FILE := Hy-MT2-1.8B-Q4_K_M.gguf
 MODEL := models/hy-mt2-gguf/$(MODEL_FILE)
 MODEL_URL := https://huggingface.co/$(MODEL_REPO)/resolve/main/$(MODEL_FILE)
 
-.PHONY: run model
+.PHONY: run bench model
 
-run: $(MODEL)
-	cargo run --release -- $(MODEL)
+run:
+	cargo run --release
+
+bench: $(MODEL)
+	cargo run --release --bin bench -- $(MODEL)
 
 model: $(MODEL)
 
