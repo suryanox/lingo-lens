@@ -30,3 +30,14 @@ Everything runs on your Mac. The internet is needed only to fetch dependencies a
 | Scroll sideways | Change its width |
 | Release | Hide the glass |
 | `Ctrl+C` in the terminal | Quit |
+
+## Benchmarks
+
+On my M5, with a few short messages in Chinese, Thai, Indonesian, Japanese and Vietnamese (medians):
+
+| Runtime | Weights | First text | Full translation |
+|---|---|---|---|
+| llama.cpp | Q4_K_M | ~46 ms | ~159 ms |
+| Candle | F16 | ~96 ms | ~400 ms |
+
+I tried Candle first and then moved to llama.cpp. It's not a fair fight since the weights differ, and this is just the model, not the screenshot or OCR. `make bench` runs the llama.cpp one.
