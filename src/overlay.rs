@@ -104,7 +104,8 @@ impl Lens {
         let origin = self.frame().origin;
         let content = NSView::new(self.mtm);
         for label in labels {
-            let field = NSTextField::wrappingLabelWithString(&NSString::from_str(&label.text), self.mtm);
+            let field =
+                NSTextField::wrappingLabelWithString(&NSString::from_str(&label.text), self.mtm);
             let line_height = label.frame.size.height / label.lines as f64;
             field.setFont(Some(&NSFont::systemFontOfSize(
                 (line_height * 0.7).clamp(9.0, 28.0),
@@ -112,7 +113,10 @@ impl Lens {
             field.setDrawsBackground(true);
             field.setBackgroundColor(Some(&NSColor::windowBackgroundColor()));
             field.setFrame(NSRect::new(
-                NSPoint::new(label.frame.origin.x - origin.x, label.frame.origin.y - origin.y),
+                NSPoint::new(
+                    label.frame.origin.x - origin.x,
+                    label.frame.origin.y - origin.y,
+                ),
                 label.frame.size,
             ));
             content.addSubview(&field);

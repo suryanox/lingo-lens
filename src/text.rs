@@ -20,7 +20,10 @@ impl TextBlock {
         let top = self.frame.origin.y + self.frame.size.height;
         let right = (self.frame.origin.x + self.frame.size.width)
             .max(next.frame.origin.x + next.frame.size.width);
-        let origin = NSPoint::new(self.frame.origin.x.min(next.frame.origin.x), next.frame.origin.y);
+        let origin = NSPoint::new(
+            self.frame.origin.x.min(next.frame.origin.x),
+            next.frame.origin.y,
+        );
         self.frame = NSRect::new(origin, NSSize::new(right - origin.x, top - origin.y));
         self.text.push(' ');
         self.text.push_str(&next.text);
