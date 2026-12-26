@@ -8,7 +8,7 @@ use objc2_app_kit::{
 };
 use objc2_foundation::{NSPoint, NSRect, NSSize, NSString};
 
-const DEFAULT_SIZE: NSSize = NSSize::new(420.0, 120.0);
+const DEFAULT_SIZE: NSSize = NSSize::new(640.0, 240.0);
 const MIN_SIZE: NSSize = NSSize::new(120.0, 40.0);
 const MAX_SIZE: NSSize = NSSize::new(1400.0, 900.0);
 const RESIZE_SPEED: f64 = 2.0;
