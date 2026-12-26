@@ -2,18 +2,12 @@
 
 Hold a hotkey, drag a glass over any text and read it in English, in place. On-device translation, written in Rust
 
+<video src="./demo.mov" controls width="100%"></video>
+
 ## How to run
-
-Requirements: an Apple Silicon Mac on macOS 15.2 or later, Rust, CMake (`brew install cmake`) and Xcode Command Line Tools (`xcode-select --install`).
-
 ```bash
 make run
 ```
-
-The first run downloads the model into `models/`. Allow Screen Recording for your terminal when macOS asks, then restart the terminal.
-
-Other commands: `make model` downloads the model only, and `make bench` measures translation speed (recommend running bench first on your machine).
-
 ## How it works
 
 ```mermaid
