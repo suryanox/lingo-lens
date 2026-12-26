@@ -5,8 +5,8 @@ MODEL_URL := https://huggingface.co/$(MODEL_REPO)/resolve/main/$(MODEL_FILE)
 
 .PHONY: run bench model
 
-run:
-	cargo run --release
+run: $(MODEL)
+	cargo run --release -- $(MODEL)
 
 bench: $(MODEL)
 	cargo run --release --bin bench -- $(MODEL)

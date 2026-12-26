@@ -12,4 +12,8 @@ global-hotkey = "0.11"
 llama-cpp-2 = { version = "0.1.161", features = ["metal"] }
 objc2 = "0.6"
 objc2-app-kit = "0.3"
+objc2-core-graphics = "0.3"
 objc2-foundation = "0.3"
+objc2-natural-language = "0.3"
+objc2-screen-capture-kit = "0.3"
+objc2-vision = "0.3"
