@@ -16,7 +16,7 @@ flowchart LR
     B --> C[Read text with Vision OCR]
     C --> D[Keep non-English messages]
     D --> E{Cached?}
-    E -- No --> F[Translate with Hy-MT2]
+    E -- No --> F[Translate with Hy-MT3]
     F --> G[Show English in the glass]
     E -- Yes --> G
 ```
