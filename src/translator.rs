@@ -61,8 +61,9 @@ impl Translator for LlamaTranslator<'_> {
 impl LlamaTranslator<'_> {
     fn tokenize_prompt(&self, text: &str) -> Result<Vec<LlamaToken>> {
         let content = format!(
-            "Translate the following segment into English, \
-             without additional explanation.\n\n{text}"
+            "Translate the following text into English. \
+             Note that you should only output the translated result \
+             without any additional explanation:\n\n{text}"
         );
         let message = LlamaChatMessage::new("user".to_string(), content)?;
         let prompt = self
