@@ -65,9 +65,9 @@ fn recognize(image: &CGImage, screen: NSRect) -> Result<Vec<TextBlock>, Retained
         .filter_map(|observation| {
             let candidate = observation.topCandidates(1).firstObject()?;
             let bounds = unsafe { observation.boundingBox() };
-            Some(TextBlock {
-                text: candidate.string().to_string(),
-                frame: NSRect::new(
+            Some(TextBlock::new(
+                candidate.string().to_string(),
+                NSRect::new(
                     NSPoint::new(
                         screen.origin.x + bounds.origin.x * screen.size.width,
                         screen.origin.y + bounds.origin.y * screen.size.height,
@@ -77,8 +77,7 @@ fn recognize(image: &CGImage, screen: NSRect) -> Result<Vec<TextBlock>, Retained
                         bounds.size.height * screen.size.height,
                     ),
                 ),
-                lines: 1,
-            })
+            ))
         })
         .collect())
 }

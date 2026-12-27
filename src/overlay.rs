@@ -12,6 +12,10 @@ const DEFAULT_SIZE: NSSize = NSSize::new(840.0, 300.0);
 const MIN_SIZE: NSSize = NSSize::new(120.0, 40.0);
 const MAX_SIZE: NSSize = NSSize::new(1400.0, 900.0);
 const RESIZE_SPEED: f64 = 2.0;
+const MIN_FONT_SIZE: f64 = 11.0;
+const MAX_FONT_SIZE: f64 = 28.0;
+const MAX_WIDENING: f64 = 1.5;
+const UNBOUNDED: f64 = 10_000.0;
 
 pub struct Label {
     pub text: String,
@@ -104,23 +108,38 @@ impl Lens {
         let origin = self.frame().origin;
         let content = NSView::new(self.mtm);
         for label in labels {
-            let field =
-                NSTextField::wrappingLabelWithString(&NSString::from_str(&label.text), self.mtm);
-            let line_height = label.frame.size.height / label.lines as f64;
-            field.setFont(Some(&NSFont::systemFontOfSize(
-                (line_height * 0.7).clamp(9.0, 28.0),
-            )));
-            field.setDrawsBackground(true);
-            field.setBackgroundColor(Some(&NSColor::windowBackgroundColor()));
-            field.setFrame(NSRect::new(
-                NSPoint::new(
-                    label.frame.origin.x - origin.x,
-                    label.frame.origin.y - origin.y,
-                ),
-                label.frame.size,
-            ));
-            content.addSubview(&field);
+            content.addSubview(&self.fitted_field(label, origin));
         }
         self.panel.setContentView(Some(&content));
+    }
+
+    fn fitted_field(&self, label: &Label, origin: NSPoint) -> Retained<NSTextField> {
+        let field =
+            NSTextField::wrappingLabelWithString(&NSString::from_str(&label.text), self.mtm);
+        field.setDrawsBackground(true);
+        field.setBackgroundColor(Some(&NSColor::windowBackgroundColor()));
+
+        let line_height = label.frame.size.height / label.lines as f64;
+        let mut font_size = (line_height * 0.7).clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
+        field.setFont(Some(&NSFont::systemFontOfSize(font_size)));
+
+        let width = field
+            .sizeThatFits(NSSize::new(UNBOUNDED, UNBOUNDED))
+            .width
+            .clamp(label.frame.size.width, label.frame.size.width * MAX_WIDENING);
+        let mut height = field.sizeThatFits(NSSize::new(width, UNBOUNDED)).height;
+        while height > label.frame.size.height && font_size > MIN_FONT_SIZE {
+            font_size = (font_size - 1.0).max(MIN_FONT_SIZE);
+            field.setFont(Some(&NSFont::systemFontOfSize(font_size)));
+            height = field.sizeThatFits(NSSize::new(width, UNBOUNDED)).height;
+        }
+
+        let height = height.max(label.frame.size.height);
+        let top = label.frame.origin.y + label.frame.size.height;
+        field.setFrame(NSRect::new(
+            NSPoint::new(label.frame.origin.x - origin.x, top - height - origin.y),
+            NSSize::new(width, height),
+        ));
+        field
     }
 }

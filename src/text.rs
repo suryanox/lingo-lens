@@ -6,14 +6,31 @@ pub struct TextBlock {
     pub text: String,
     pub frame: NSRect,
     pub lines: usize,
+    last_width: f64,
 }
 
+const MAX_HEIGHT_DIFFERENCE: f64 = 0.25;
+const MAX_LINE_GAP: f64 = 0.6;
+const MIN_WRAPPED_WIDTH: f64 = 0.85;
+
 impl TextBlock {
+    pub fn new(text: String, frame: NSRect) -> Self {
+        Self {
+            text,
+            frame,
+            lines: 1,
+            last_width: frame.size.width,
+        }
+    }
+
     fn continues(&self, next: &TextBlock) -> bool {
         let line_height = next.frame.size.height;
         let gap = self.frame.origin.y - (next.frame.origin.y + line_height);
+        let own_line_height = self.frame.size.height / self.lines as f64;
         (self.frame.origin.x - next.frame.origin.x).abs() < line_height
-            && gap.abs() < line_height * 0.6
+            && gap.abs() < line_height * MAX_LINE_GAP
+            && (own_line_height - line_height).abs() < line_height * MAX_HEIGHT_DIFFERENCE
+            && self.last_width >= next.frame.size.width * MIN_WRAPPED_WIDTH
     }
 
     fn append(&mut self, next: TextBlock) {
@@ -28,6 +45,7 @@ impl TextBlock {
         self.text.push(' ');
         self.text.push_str(&next.text);
         self.lines += 1;
+        self.last_width = next.frame.size.width;
     }
 
     pub fn is_foreign(&self) -> bool {
