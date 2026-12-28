@@ -1,4 +1,5 @@
-use std::cell::Cell;
+use std::cell::{Cell, RefCell};
+use std::collections::HashMap;
 
 use objc2::rc::Retained;
 use objc2::{MainThreadMarker, MainThreadOnly};
@@ -18,6 +19,7 @@ const MAX_WIDENING: f64 = 1.5;
 const UNBOUNDED: f64 = 10_000.0;
 
 pub struct Label {
+    pub id: usize,
     pub text: String,
     pub frame: NSRect,
     pub lines: usize,
@@ -26,6 +28,8 @@ pub struct Label {
 pub struct Lens {
     panel: Retained<NSPanel>,
     size: Cell<NSSize>,
+    canvas: Retained<NSView>,
+    fields: RefCell<HashMap<usize, (String, Retained<NSTextField>)>>,
     mtm: MainThreadMarker,
 }
 
@@ -50,9 +54,13 @@ impl Lens {
         panel.setBackgroundColor(Some(&NSColor::colorWithSRGBRed_green_blue_alpha(
             0.55, 0.75, 1.0, 0.22,
         )));
+        let canvas = NSView::new(mtm);
+        panel.setContentView(Some(&canvas));
         Self {
             panel,
             size: Cell::new(DEFAULT_SIZE),
+            canvas,
+            fields: RefCell::default(),
             mtm,
         }
     }
@@ -93,7 +101,10 @@ impl Lens {
     }
 
     pub fn follow_cursor(&self) {
-        self.panel.setFrame_display(self.frame(), true);
+        let frame = self.frame();
+        self.panel.setFrame_display(frame, false);
+        self.canvas.setBoundsOrigin(frame.origin);
+        self.canvas.setNeedsDisplay(true);
     }
 
     pub fn resize(&self, width_delta: f64, height_delta: f64) {
@@ -105,19 +116,34 @@ impl Lens {
     }
 
     pub fn render(&self, labels: &[Label]) {
-        let origin = self.frame().origin;
-        let content = NSView::new(self.mtm);
+        let mut fields = self.fields.borrow_mut();
         for label in labels {
-            content.addSubview(&self.fitted_field(label, origin));
+            let (text, field) = fields
+                .entry(label.id)
+                .or_insert_with(|| (String::new(), self.new_field()));
+            if *text != label.text {
+                text.clone_from(&label.text);
+                Self::fit(field, label);
+            }
         }
-        self.panel.setContentView(Some(&content));
     }
 
-    fn fitted_field(&self, label: &Label, origin: NSPoint) -> Retained<NSTextField> {
-        let field =
-            NSTextField::wrappingLabelWithString(&NSString::from_str(&label.text), self.mtm);
+    pub fn clear(&self) {
+        for (_, (_, field)) in self.fields.borrow_mut().drain() {
+            field.removeFromSuperview();
+        }
+    }
+
+    fn new_field(&self) -> Retained<NSTextField> {
+        let field = NSTextField::wrappingLabelWithString(&NSString::from_str(""), self.mtm);
         field.setDrawsBackground(true);
         field.setBackgroundColor(Some(&NSColor::windowBackgroundColor()));
+        self.canvas.addSubview(&field);
+        field
+    }
+
+    fn fit(field: &NSTextField, label: &Label) {
+        field.setStringValue(&NSString::from_str(&label.text));
 
         let line_height = label.frame.size.height / label.lines as f64;
         let mut font_size = (line_height * 0.7).clamp(MIN_FONT_SIZE, MAX_FONT_SIZE);
@@ -137,9 +163,8 @@ impl Lens {
         let height = height.max(label.frame.size.height);
         let top = label.frame.origin.y + label.frame.size.height;
         field.setFrame(NSRect::new(
-            NSPoint::new(label.frame.origin.x - origin.x, top - height - origin.y),
+            NSPoint::new(label.frame.origin.x, top - height),
             NSSize::new(width, height),
         ));
-        field
     }
 }

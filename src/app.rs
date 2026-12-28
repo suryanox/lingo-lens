@@ -13,7 +13,7 @@ use objc2::rc::Retained;
 use objc2::runtime::AnyObject;
 use objc2::MainThreadMarker;
 use objc2_app_kit::{NSApplication, NSApplicationActivationPolicy, NSEvent, NSEventMask};
-use objc2_foundation::{NSRect, NSTimer};
+use objc2_foundation::NSTimer;
 
 use crate::overlay::{Label, Lens};
 use crate::scanner::{scan, ScanArea, ScanEvent};
@@ -29,7 +29,6 @@ struct Controller {
     blocks: RefCell<Vec<TextBlock>>,
     cache: RefCell<HashMap<String, String>>,
     held: Cell<bool>,
-    drawn: Cell<Option<NSRect>>,
 }
 
 impl Controller {
@@ -38,7 +37,7 @@ impl Controller {
         self.scans.replace(receiver);
         self.blocks.borrow_mut().clear();
         self.held.set(true);
-        self.drawn.set(None);
+        self.lens.clear();
         if let Some((screen, capture)) = self.lens.screen_under_cursor() {
             scan(ScanArea { screen, capture }, sender);
         }
@@ -58,10 +57,7 @@ impl Controller {
         let events: Vec<_> = self.scans.borrow().try_iter().collect();
         for event in events {
             match event {
-                ScanEvent::Captured => {
-                    self.lens.render(&[]);
-                    self.lens.show();
-                }
+                ScanEvent::Captured => self.lens.show(),
                 ScanEvent::Recognized(blocks) => {
                     self.translate(blocks);
                     dirty = true;
@@ -75,11 +71,11 @@ impl Controller {
                 .insert(translation.source, translation.english);
             dirty = true;
         }
+        if dirty {
+            self.draw();
+        }
         if self.lens.is_visible() {
             self.lens.follow_cursor();
-            if dirty || self.drawn.get() != Some(self.lens.frame()) {
-                self.draw();
-            }
         }
     }
 
@@ -111,8 +107,10 @@ impl Controller {
             .blocks
             .borrow()
             .iter()
-            .filter_map(|block| {
+            .enumerate()
+            .filter_map(|(id, block)| {
                 Some(Label {
+                    id,
                     text: cache.get(&block.text)?.clone(),
                     frame: block.frame,
                     lines: block.lines,
@@ -120,7 +118,6 @@ impl Controller {
             })
             .collect();
         self.lens.render(&labels);
-        self.drawn.set(Some(self.lens.frame()));
     }
 }
 
@@ -141,7 +138,6 @@ pub fn run(model: PathBuf) -> Result<()> {
         blocks: RefCell::default(),
         cache: RefCell::default(),
         held: Cell::new(false),
-        drawn: Cell::new(None),
     });
 
     let _timer = start_frame_timer(Rc::clone(&controller), hotkey.id());
